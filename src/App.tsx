@@ -1,35 +1,73 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import { useEffect, useState } from "react";
+import "./App.css";
+import MovieDisplay from "./components/MovieDisplay";
+import Form from "./components/Form";
 
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
+export type OmdbMovie = {
+  Title: string;
+  Year: string;
+  Genre: string;
+  Poster: string;
+  Plot?: string;
+  Rated?: string;
+  Runtime?: string;
+  imdbID?: string;
+  Response: "True" | "False";
+  Error?: string;
 }
 
-export default App
+export default function App() {
+  const apiKey = "98e3fb1f"
+
+  const [movie, setMovie] = useState<OmdbMovie | null>(null)
+
+  const getMovie = async (searchTerm: string): Promise<void> => {
+
+    const params = new URLSearchParams({
+      apikey: apiKey,
+      t: searchTerm
+    })
+
+    try {
+
+      // encodeURIComponent - Built into JS, It converts text into a format safe for URLs.
+      // const response = await fetch(
+      //   `https://www.omdbapi.com/?apikey=${apiKey}&t=${encodeURIComponent(
+      //     searchTerm
+      //   )}`
+      // )
+
+      // using new URLSearchParams make the params key:value pairs and automatically encodes everything
+      const response = await fetch(
+        `https://www.omdbapi.com/?${params}`
+      )
+
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      const data: OmdbMovie = await response.json()
+
+      setMovie(data)
+    } catch (e) {
+      console.error(e);
+      setMovie({
+        Title: "",
+        Year: "",
+        Genre: "",
+        Poster: "",
+        Response: "False",
+        Error: "Network error. Please try again."
+      })
+    }
+  }
+
+  useEffect(() => {
+    getMovie("Clueless")
+  }, [])
+
+  return (
+    <div className="App">
+      <Form moviesearch={getMovie} />
+      <MovieDisplay movie={movie} />
+    </div>
+  );
+}
